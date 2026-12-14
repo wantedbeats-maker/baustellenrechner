@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#111111">
+  <title>Baustellenrechner</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; max-width: 520px; margin: 0 auto; padding: 12px; background: #111; color: #eee; line-height: 1.4; }
+    h1 { color: #f5a623; font-size: 1.6rem; margin: 0 0 8px; text-align: center; }
+    .subtitle { text-align: center; color: #aaa; font-size: 0.9rem; margin-bottom: 16px; }
+    .card { background: #1e1e1e; padding: 16px; border-radius: 12px; margin: 12px 0; }
+    label { display: block; font-size: 0.85rem; color: #ccc; margin: 10px 0 4px; }
+    input, select, button, textarea { width: 100%; padding: 14px; margin: 4px 0 8px; font-size: 16px; border-radius: 8px; border: none; }
+    input, select, textarea { background: #2a2a2a; color: #fff; }
+    button { background: #f5a623; color: #000; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #333; color: #fff; }
+    .result { background: #2a2a2a; padding: 12px; border-left: 4px solid #f5a623; margin-top: 12px; border-radius: 6px; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.95rem; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+    .tab { padding: 10px 14px; background: #333; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    .tab.active { background: #f5a623; color: #000; font-weight: 600; }
+    .project-list { margin-top: 8px; }
+    .project-item { background: #2a2a2a; padding: 10px; margin: 6px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .small { font-size: 0.8rem; color: #888; }
+    @media print {
+      body { background: white; color: black; max-width: none; }
+      .no-print { display: none !important; }
+      .card { border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Baustellenrechner</h1>
+  <div class="subtitle">Einfach. Offline. Für die Baustelle.</div>
+
+  <div class="tabs no-print">
+    <div class="tab active" onclick="showTab('fliesen')">Fliesen</div>
+    <div class="tab" onclick="showTab('estrich')">Estrich</div>
+    <div class="tab" onclick="showTab('beton')">Beton</div>
+    <div class="tab" onclick="showTab('projekte')">Baustellen</div>
+  </div>
+
+  <!-- FLIESEN -->
+  <div id="fliesen" class="tab-content">
+    <div class="card">
+      <h2>Fliesen-Kalkulation</h2>
+      <label>Fläche (m²)</label>
+      <input type="number" id="fl_flaeche" value="10" step="0.1" min="0">
+      <label>Fliesenformat (cm)</label>
+      <select id="fl_format">
+        <option value="30x30">30 × 30</option>
+        <option value="30x60">30 × 60</option>
+        <option value="60x60">60 × 60</option>
+        <option value="20x20">20 × 20</option>
+        <option value="10x10">10 × 10</option>
+      </select>
+      <label>Verschnitt (%)</label>
+      <input type="number" id="fl_verschnitt" value="10" min="0" max="30">
+      <label>Stundenlohn (€)</label>
+      <input type="number" id="fl_lohn" value="45" step="1">
+      <button onclick="calcFliesen()">Berechnen</button>
+      <div id="fliesenResult" class="result">Ergebnis erscheint hier.</div>
+      <button class="secondary" onclick="saveToProject('Fliesen')">Als Baustelle speichern</button>
+    </div>
+  </div>
+
+  <!-- ESTRICH -->
+  <div id="estrich" class="tab-content" style="display:none">
+    <div class="card">
+      <h2>Estrich-Kalkulation</h2>
+      <label>Fläche (m²)</label>
+      <input type="number" id="es_flaeche" value="20" step="0.1">
+      <label>Stärke (cm)</label>
+      <input type="number" id="es_staerke" value="5" step="0.5">
+      <label>Stundenlohn (€)</label>
+      <input type="number" id="es_lohn" value="42" step="1">
+      <button onclick="calcEstrich()">Berechnen</button>
+      <div id="estrichResult" class="result">Ergebnis erscheint hier.</div>
+      <button class="secondary" onclick="saveToProject('Estrich')">Als Baustelle speichern</button>
+    </div>
+  </div>
+
+  <!-- BETON -->
+  <div id="beton" class="tab-content" style="display:none">
+    <div class="card">
+      <h2>Beton-Kalkulation</h2>
+      <label>Länge (m)</label>
+      <input type="number" id="be_laenge" value="5" step="0.1">
+      <label>Breite (m)</label>
+      <input type="number" id="be_breite" value="0.4" step="0.01">
+      <label>Höhe / Stärke (m)</label>
+      <input type="number" id="be_hoehe" value="0.2" step="0.01">
+      <label>Stundenlohn (€)</label>
+      <input type="number" id="be_lohn" value="48" step="1">
+      <button onclick="calcBeton()">Berechnen</button>
+      <div id="betonResult" class="result">Ergebnis erscheint hier.</div>
+      <button class="secondary" onclick="saveToProject('Beton')">Als Baustelle speichern</button>
+    </div>
+  </div>
+
+  <!-- PROJEKTE / BAUSTELLEN-ORDNER -->
+  <div id="projekte" class="tab-content" style="display:none">
+    <div class="card">
+      <h2>Baustellen-Ordner</h2>
+      <label>Neuer Projektname</label>
+      <input type="text" id="projName" placeholder="z.B. Bad Sanierung Müller">
+      <button onclick="createProject()">Baustelle anlegen</button>
+      <div id="projectList" class="project-list"></div>
+      <hr style="border-color:#333; margin:16px 0;">
+      <button onclick="exportJSON()">Alle Baustellen als JSON exportieren</button>
+      <button class="secondary" onclick="window.print()">Angebot drucken / als PDF speichern</button>
+      <div class="small" style="margin-top:8px;">Tipp: Im Browser "Als PDF speichern" wählen beim Drucken.</div>
+    </div>
+  </div>
+
+  <div class="card no-print small" style="text-align:center; color:#666;">
+    Offline-fähig • Daten bleiben lokal auf dem Gerät • Kein Login nötig
+  </div>
+
+  <script>
+    let projects = JSON.parse(localStorage.getItem('baustellen') || '[]');
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+      document.getElementById(tab).style.display = 'block';
+      if (tab === 'projekte') renderProjects();
+    }
+
+    function calcFliesen() {
+      const fl = parseFloat(document.getElementById('fl_flaeche').value) || 0;
+      const verschnitt = (parseFloat(document.getElementById('fl_verschnitt').value) || 0) / 100;
+      const lohn = parseFloat(document.getElementById('fl_lohn').value) || 45;
+      const flaecheMitVerschnitt = fl * (1 + verschnitt);
+      const kleber = (flaecheMitVerschnitt * 4.2).toFixed(1);
+      const fuge = (flaecheMitVerschnitt * 0.55).toFixed(1);
+      const stunden = (fl * 0.9).toFixed(1);
+      const lohnkosten = (stunden * lohn).toFixed(0);
+      document.getElementById('fliesenResult').textContent =
+        `Fläche: ${fl} m²\n` +
+        `Mit Verschnitt: ${flaecheMitVerschnitt.toFixed(1)} m²\n` +
+        `Kleber: ca. ${kleber} kg\n` +
+        `Fugenmasse: ca. ${fuge} kg\n` +
+        `Arbeitszeit: ${stunden} h\n` +
+        `Lohnkosten: ${lohnkosten} €`;
+    }
+
+    function calcEstrich() {
+      const fl = parseFloat(document.getElementById('es_flaeche').value) || 0;
+      const staerke = parseFloat(document.getElementById('es_staerke').value) || 5;
+      const lohn = parseFloat(document.getElementById('es_lohn').value) || 42;
+      const volumen = (fl * (staerke / 100)).toFixed(2);
+      const stunden = (fl * 0.35).toFixed(1);
+      const lohnkosten = (stunden * lohn).toFixed(0);
+      document.getElementById('estrichResult').textContent =
+        `Fläche: ${fl} m²\n` +
+        `Stärke: ${staerke} cm\n` +
+        `Volumen: ${volumen} m³\n` +
+        `Arbeitszeit: ca. ${stunden} h\n` +
+        `Lohnkosten: ${lohnkosten} €`;
+    }
+
+    function calcBeton() {
+      const l = parseFloat(document.getElementById('be_laenge').value) || 0;
+      const b = parseFloat(document.getElementById('be_breite').value) || 0;
+      const h = parseFloat(document.getElementById('be_hoehe').value) || 0;
+      const lohn = parseFloat(document.getElementById('be_lohn').value) || 48;
+      const volumen = (l * b * h).toFixed(2);
+      const stunden = (volumen * 2.2).toFixed(1);
+      const lohnkosten = (stunden * lohn).toFixed(0);
+      document.getElementById('betonResult').textContent =
+        `Maße: ${l} × ${b} × ${h} m\n` +
+        `Volumen: ${volumen} m³\n` +
+        `Arbeitszeit: ca. ${stunden} h\n` +
+        `Lohnkosten: ${lohnkosten} €`;
+    }
+
+    function saveToProject(typ) {
+      const name = prompt('Name der Baustelle:', typ + ' ' + new Date().toLocaleDateString('de-DE'));
+      if (!name) return;
+      const resultEl = document.getElementById(typ.toLowerCase() + 'Result');
+      const text = resultEl ? resultEl.textContent : '';
+      projects.push({
+        id: Date.now(),
+        name,
+        typ,
+        datum: new Date().toISOString().slice(0,10),
+        berechnung: text
+      });
+      localStorage.setItem('baustellen', JSON.stringify(projects));
+      alert('Gespeichert!');
+      showTab('projekte');
+    }
+
+    function createProject() {
+      const name = document.getElementById('projName').value.trim();
+      if (!name) return alert('Bitte Namen eingeben');
+      projects.push({
+        id: Date.now(),
+        name,
+        typ: 'Manuell',
+        datum: new Date().toISOString().slice(0,10),
+        berechnung: 'Manuell angelegt'
+      });
+      localStorage.setItem('baustellen', JSON.stringify(projects));
+      document.getElementById('projName').value = '';
+      renderProjects();
+    }
+
+    function renderProjects() {
+      const list = document.getElementById('projectList');
+      if (!projects.length) {
+        list.innerHTML = '<div class="small">Noch keine Baustellen.</div>';
+        return;
+      }
+      list.innerHTML = projects.map(p => `
+        <div class="project-item">
+          <div>
+            <strong>${p.name}</strong><br>
+            <span class="small">${p.typ} • ${p.datum}</span>
+          </div>
+          <button style="width:auto; padding:8px 12px; font-size:14px;" onclick="deleteProject(${p.id})">Löschen</button>
+        </div>
+        <div class="result" style="margin-top:4px; font-size:0.85rem;">${p.berechnung || ''}</div>
+      `).join('');
+    }
+
+    function deleteProject(id) {
+      if (!confirm('Wirklich löschen?')) return;
+      projects = projects.filter(p => p.id !== id);
+      localStorage.setItem('baustellen', JSON.stringify(projects));
+      renderProjects();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(projects, null, 2)], {type: 'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'baustellen-' + new Date().toISOString().slice(0,10) + '.json';
+      a.click();
+    }
+
+    // Init
+    calcFliesen();
+    renderProjects();
+  </script>
+</body>
+</html>
